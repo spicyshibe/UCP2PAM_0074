@@ -1,5 +1,6 @@
 package com.example.ternakku.ui.screen
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,23 +14,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -71,6 +77,9 @@ fun HewanListScreen(
 ) {
     val listState by hewanViewModel.listState.collectAsState()
     val mutationState by hewanViewModel.mutationState.collectAsState()
+    val searchQuery by hewanViewModel.searchQuery.collectAsState()
+    val selectedStatusFilter by hewanViewModel.selectedStatusFilter.collectAsState()
+    val filteredItems by hewanViewModel.filteredHewan.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
     var hewanToDelete by remember { mutableStateOf<Hewan?>(null) }
@@ -171,25 +180,100 @@ fun HewanListScreen(
                             onAction = onNavigateToCreate
                         )
                     } else {
-                        LazyColumn(
-                            contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 8.dp,
-                                bottom = 88.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            items(
-                                items = items,
-                                key = { it.id }
-                            ) { hewan ->
-                                HewanCatalogCard(
-                                    hewan = hewan,
-                                    onClick = { onNavigateToDetail(hewan.id) },
-                                    onEdit = { onNavigateToEdit(hewan.id) },
-                                    onDelete = { hewanToDelete = hewan }
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { hewanViewModel.onSearchQueryChange(it) },
+                            placeholder = { Text("Cari nama atau jenis hewan...") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.Search,
+                                    contentDescription = null
                                 )
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotBlank()) {
+                                    IconButton(
+                                        onClick = { hewanViewModel.onSearchQueryChange("") }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Clear,
+                                            contentDescription = "Hapus pencarian"
+                                        )
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                        )
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            FilterChip(
+                                selected = selectedStatusFilter == null,
+                                onClick = { hewanViewModel.onStatusFilterChange(null) },
+                                label = { Text("Semua") }
+                            )
+                            FilterChip(
+                                selected = selectedStatusFilter == "tersedia",
+                                onClick = { hewanViewModel.onStatusFilterChange("tersedia") },
+                                label = { Text("Tersedia") }
+                            )
+                            FilterChip(
+                                selected = selectedStatusFilter == "terjual",
+                                onClick = { hewanViewModel.onStatusFilterChange("terjual") },
+                                label = { Text("Terjual") }
+                            )
+                        }
+
+                        Text(
+                            text = "Menampilkan ${filteredItems.size} dari ${items.size} hewan",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)
+                        )
+
+                        if (filteredItems.isEmpty()) {
+                            val emptyMessage = if (searchQuery.isNotBlank()) {
+                                "Tidak ada hasil untuk \"${searchQuery.trim()}\"."
+                            } else {
+                                "Tidak ada hewan dengan status yang dipilih."
+                            }
+                            EmptyStateView(
+                                title = "Tidak Ada Hewan yang Cocok",
+                                subtitle = emptyMessage,
+                                actionLabel = "Reset Filter",
+                                onAction = { hewanViewModel.resetFilters() }
+                            )
+                        } else {
+                            LazyColumn(
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 6.dp,
+                                    bottom = 88.dp
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(
+                                    items = filteredItems,
+                                    key = { it.id }
+                                ) { hewan ->
+                                    HewanCatalogCard(
+                                        hewan = hewan,
+                                        onClick = { onNavigateToDetail(hewan.id) },
+                                        onEdit = { onNavigateToEdit(hewan.id) },
+                                        onDelete = { hewanToDelete = hewan }
+                                    )
+                                }
                             }
                         }
                     }
