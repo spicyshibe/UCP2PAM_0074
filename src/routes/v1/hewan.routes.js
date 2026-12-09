@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const hewanController = require('../../controllers/hewan.controller');
-const authMiddleware = require('../../middlewares/auth.middleware');
+const { authenticate, authorize } = require('../../middlewares/auth.middleware');
 
-router.use(authMiddleware);
+router.use(authenticate, authorize);
 
 router.get('/', hewanController.getMany);
 router.get('/:id', hewanController.getOne);
