@@ -5,6 +5,6 @@ const authVal = require('../../validations/auth.validation');
 const validate = require('../../middlewares/validate.middleware');
 
 router.post('/register', authVal.register, validate, authController.register);
-router.post('/login', authController.login);
+router.post('/login', authVal.login, validate, authController.login);
 
 module.exports = router;

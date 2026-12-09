@@ -3,7 +3,12 @@ const { validationResult } = require('express-validator');
 const validate = (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, errors: errors.array() });
+    const errorList = errors.array();
+    return res.status(400).json({
+      success: false,
+      message: errorList[0].msg,
+      errors: errorList
+    });
   }
   next();
 };
