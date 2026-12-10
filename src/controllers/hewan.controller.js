@@ -2,7 +2,7 @@ const HewanService = require('../services/hewan.service');
 
 exports.getMany = async (req, res, next) => {
   try {
-    const data = await HewanService.getAll();
+    const data = await HewanService.getAll(req.user.id);
     res.status(200).json({
       success: true,
       message: 'Data berhasil diambil!',
@@ -15,7 +15,7 @@ exports.getMany = async (req, res, next) => {
 
 exports.getOne = async (req, res, next) => {
   try {
-    const data = await HewanService.getById(req.params.id);
+    const data = await HewanService.getById(req.params.id, req.user.id);
     res.status(200).json({
       success: true,
       message: 'Data berhasil diambil!',
@@ -28,7 +28,7 @@ exports.getOne = async (req, res, next) => {
 
 exports.create = async (req, res, next) => {
   try {
-    const data = await HewanService.create(req.body);
+    const data = await HewanService.create(req.body, req.user.id);
     res.status(201).json({
       success: true,
       message: 'Data berhasil ditambahkan!',
@@ -41,7 +41,7 @@ exports.create = async (req, res, next) => {
 
 exports.update = async (req, res, next) => {
   try {
-    const data = await HewanService.update(req.params.id, req.body);
+    const data = await HewanService.update(req.params.id, req.body, req.user.id);
     res.status(200).json({
       success: true,
       message: 'Update berhasil',
@@ -54,7 +54,7 @@ exports.update = async (req, res, next) => {
 
 exports.remove = async (req, res, next) => {
   try {
-    const result = await HewanService.delete(req.params.id);
+    const result = await HewanService.delete(req.params.id, req.user.id);
     res.status(200).json({
       success: true,
       ...result

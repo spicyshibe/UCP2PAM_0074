@@ -2,6 +2,18 @@ const sequelize = require('../config/database');
 const Account = require('./Account.model');
 const Hewan = require('./Hewan.model');
 
+Account.hasMany(Hewan, {
+  foreignKey: 'accountId',
+  as: 'hewan',
+  onDelete: 'CASCADE',
+  onUpdate: 'CASCADE'
+});
+
+Hewan.belongsTo(Account, {
+  foreignKey: 'accountId',
+  as: 'owner'
+});
+
 const db = {};
 db.sequelize = sequelize;
 db.Account = Account;

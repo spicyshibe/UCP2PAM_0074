@@ -17,10 +17,16 @@ const pickHewanPayload = (payload) => {
 };
 
 class HewanService {
-  static async create(payload) {
+  static async create(payload, accountId) {
     const t = await db.sequelize.transaction();
     try {
-      const hewan = await db.Hewan.create(pickHewanPayload(payload), { transaction: t });
+      const hewan = await db.Hewan.create(
+        {
+          ...pickHewanPayload(payload),
+          accountId
+        },
+        { transaction: t }
+      );
       await t.commit();
       return hewan;
     } catch (error) {
@@ -29,24 +35,28 @@ class HewanService {
     }
   }
 
-  static async getAll() {
+  static async getAll(accountId) {
     return await db.Hewan.findAll({
+      where: { accountId },
       order: [['createdAt', 'DESC']]
     });
   }
 
-  static async getById(id, transaction = null) {
+  static async getById(id, accountId, transaction = null) {
     const hewan = await db.Hewan.findByPk(id, { transaction });
     if (!hewan) {
       throw new AppError('Hewan tidak ditemukan', 404);
     }
+    if (hewan.accountId !== accountId) {
+      throw new AppError('Anda tidak memiliki akses ke data hewan ini', 403);
+    }
     return hewan;
   }
 
-  static async update(id, payload) {
+  static async update(id, payload, accountId) {
     const t = await db.sequelize.transaction();
     try {
-      const hewan = await this.getById(id, t);
+      const hewan = await this.getById(id, accountId, t);
       const updatedHewan = await hewan.update(pickHewanPayload(payload), { transaction: t });
       await t.commit();
       return updatedHewan;
@@ -56,10 +66,10 @@ class HewanService {
     }
   }
 
-  static async delete(id) {
+  static async delete(id, accountId) {
     const t = await db.sequelize.transaction();
     try {
-      const hewan = await this.getById(id, t);
+      const hewan = await this.getById(id, accountId, t);
       await hewan.destroy({ transaction: t });
       await t.commit();
       return { message: 'Data hewan berhasil dihapus' };
