@@ -50,7 +50,11 @@ com.example.ternakku
    - Jalankan `npm install && npm start` (server berjalan di `http://localhost:3000`).
 2. **Jalankan Aplikasi Android (branch `main`)**:
    - Buka folder `TernakKU` di Android Studio.
-   - Pastikan emulator Android berjalan (base URL mengarah ke `http://10.0.2.2:3000/api/v1/`).
+   - **Emulator Android:** otomatis memakai `http://10.0.2.2:3000/api/v1/`.
+   - **HP Fisik (USB Debugging):** otomatis memakai `http://127.0.0.1:3000/api/v1/` — jalankan port forwarding sekali setelah colok USB:
+     ```bash
+     adb reverse tcp:3000 tcp:3000
+     ```
    - Sync Gradle dan Run module `app`, atau build dari terminal:
      ```bash
      ./gradlew testDebugUnitTest assembleDebug
