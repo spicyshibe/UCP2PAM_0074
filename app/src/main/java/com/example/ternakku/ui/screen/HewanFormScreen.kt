@@ -1,6 +1,7 @@
 package com.example.ternakku.ui.screen
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,22 +21,25 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AttachMoney
 import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.material.icons.outlined.Tag
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -60,6 +64,7 @@ import com.example.ternakku.ui.components.formatRupiah
 import com.example.ternakku.ui.state.UiState
 import com.example.ternakku.ui.viewmodel.HewanViewModel
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,12 +88,24 @@ fun HewanFormScreen(
     var isPreFilled by rememberSaveable(hewanId) { mutableStateOf(false) }
     var hasSubmitted by remember { mutableStateOf(false) }
     var showDatePicker by remember { mutableStateOf(false) }
+    var jenisExpanded by remember { mutableStateOf(false) }
 
-    val quickJenisList = remember { listOf("Sapi", "Kambing", "Domba", "Ayam", "Kerbau") }
+    val jenisOptions = remember {
+        listOf("Sapi", "Kambing", "Domba", "Ayam", "Kerbau", "Bebek", "Kuda", "Kelinci")
+    }
+    val dateInteractionSource = remember { MutableInteractionSource() }
     val isSubmitting = hasSubmitted && mutationState is UiState.Loading
 
     LaunchedEffect(Unit) {
         hewanViewModel.resetMutationState()
+    }
+
+    LaunchedEffect(dateInteractionSource, isSubmitting) {
+        dateInteractionSource.interactions.collect { interaction ->
+            if (interaction is PressInteraction.Release && !isSubmitting) {
+                showDatePicker = true
+            }
+        }
     }
 
     LaunchedEffect(hewanId) {
@@ -208,38 +225,57 @@ fun HewanFormScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        OutlinedTextField(
-                            value = jenis,
-                            onValueChange = {
-                                jenis = it
-                                if (hasSubmitted && mutationState is UiState.Error) {
-                                    hewanViewModel.resetMutationState()
+                        ExposedDropdownMenuBox(
+                            expanded = jenisExpanded && !isSubmitting,
+                            onExpandedChange = {
+                                if (!isSubmitting) {
+                                    jenisExpanded = !jenisExpanded
                                 }
                             },
-                            label = { Text("Jenis Hewan *") },
-                            placeholder = { Text("Contoh: Sapi, Kambing") },
-                            leadingIcon = {
-                                Icon(Icons.Outlined.Pets, contentDescription = null)
-                            },
-                            singleLine = true,
-                            enabled = !isSubmitting,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                             modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            quickJenisList.forEach { preset ->
-                                AssistChip(
-                                    onClick = { if (!isSubmitting) jenis = preset },
-                                    label = { Text(preset) }
-                                )
+                            OutlinedTextField(
+                                value = jenis,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Jenis Hewan *") },
+                                placeholder = { Text("Pilih jenis hewan") },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.Pets, contentDescription = null)
+                                },
+                                trailingIcon = {
+                                    ExposedDropdownMenuDefaults.TrailingIcon(
+                                        expanded = jenisExpanded
+                                    )
+                                },
+                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                                singleLine = true,
+                                enabled = !isSubmitting,
+                                modifier = Modifier
+                                    .menuAnchor(
+                                        type = ExposedDropdownMenuAnchorType.PrimaryNotEditable,
+                                        enabled = !isSubmitting
+                                    )
+                                    .fillMaxWidth()
+                            )
+
+                            ExposedDropdownMenu(
+                                expanded = jenisExpanded && !isSubmitting,
+                                onDismissRequest = { jenisExpanded = false }
+                            ) {
+                                jenisOptions.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(option) },
+                                        onClick = {
+                                            jenis = option
+                                            jenisExpanded = false
+                                            if (hasSubmitted && mutationState is UiState.Error) {
+                                                hewanViewModel.resetMutationState()
+                                            }
+                                        },
+                                        contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding
+                                    )
+                                }
                             }
                         }
 
@@ -247,44 +283,33 @@ fun HewanFormScreen(
 
                         OutlinedTextField(
                             value = tanggalLahir,
-                            onValueChange = {
-                                tanggalLahir = it
-                                if (hasSubmitted && mutationState is UiState.Error) {
-                                    hewanViewModel.resetMutationState()
-                                }
-                            },
-                            label = { Text("Tanggal Lahir (Opsional)") },
-                            placeholder = { Text("YYYY-MM-DD") },
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Tanggal Lahir *") },
+                            placeholder = { Text("Pilih tanggal lahir") },
                             supportingText = {
-                                Text("Kosongkan jika tidak diketahui, atau pilih via kalender.")
+                                Text("Pilih tanggal dari kalender (maksimal hari ini).")
                             },
                             leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Outlined.CalendarToday,
+                                    contentDescription = null
+                                )
+                            },
+                            trailingIcon = {
                                 IconButton(
                                     onClick = { showDatePicker = true },
                                     enabled = !isSubmitting
                                 ) {
                                     Icon(
                                         imageVector = Icons.Outlined.CalendarToday,
-                                        contentDescription = "Pilih tanggal"
+                                        contentDescription = "Buka kalender"
                                     )
                                 }
                             },
-                            trailingIcon = {
-                                if (tanggalLahir.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = { tanggalLahir = "" },
-                                        enabled = !isSubmitting
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Outlined.Clear,
-                                            contentDescription = "Hapus tanggal"
-                                        )
-                                    }
-                                }
-                            },
+                            interactionSource = dateInteractionSource,
                             singleLine = true,
                             enabled = !isSubmitting,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -394,7 +419,30 @@ fun HewanFormScreen(
     }
 
     if (showDatePicker) {
-        val datePickerState = rememberDatePickerState()
+        val today = remember { LocalDate.now() }
+        val todayUtcMillis = remember(today) {
+            today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }
+        val initialDateMillis = remember(tanggalLahir, todayUtcMillis) {
+            runCatching {
+                LocalDate.parse(tanggalLahir)
+                    .atStartOfDay(ZoneOffset.UTC)
+                    .toInstant()
+                    .toEpochMilli()
+            }.getOrNull()?.takeIf { it <= todayUtcMillis }
+        }
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = initialDateMillis,
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    return utcTimeMillis <= todayUtcMillis
+                }
+
+                override fun isSelectableYear(year: Int): Boolean {
+                    return year <= today.year
+                }
+            }
+        )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
@@ -405,6 +453,9 @@ fun HewanFormScreen(
                                 .atZone(ZoneOffset.UTC)
                                 .toLocalDate()
                                 .toString()
+                            if (hasSubmitted && mutationState is UiState.Error) {
+                                hewanViewModel.resetMutationState()
+                            }
                         }
                         showDatePicker = false
                     }

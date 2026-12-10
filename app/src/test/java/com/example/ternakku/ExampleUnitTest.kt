@@ -6,12 +6,15 @@ import com.example.ternakku.data.remote.UnauthorizedException
 import com.example.ternakku.ui.components.formatRupiah
 import com.example.ternakku.ui.components.formatTanggalDisplay
 import com.example.ternakku.ui.viewmodel.filterHewanList
+import com.example.ternakku.ui.viewmodel.validateTanggalLahir
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
+import java.time.LocalDate
 
 class ExampleUnitTest {
 
@@ -75,5 +78,21 @@ class ExampleUnitTest {
         assertEquals(listOf(sample[0], sample[2]), filterHewanList(sample, "", "tersedia"))
         assertEquals(listOf(sample[2]), filterHewanList(sample, "domba", "tersedia"))
         assertTrue(filterHewanList(sample, "etawa", "tersedia").isEmpty())
+    }
+
+    @Test
+    fun validateTanggalLahir_enforcesRequiredValidAndNonFutureDate() {
+        val today = LocalDate.of(2026, 12, 10)
+
+        assertEquals("Tanggal lahir wajib diisi.", validateTanggalLahir("", today))
+        assertEquals("Tanggal lahir wajib diisi.", validateTanggalLahir("   ", today))
+        assertEquals("Format tanggal lahir harus YYYY-MM-DD.", validateTanggalLahir("2026-02-30", today))
+        assertEquals("Format tanggal lahir harus YYYY-MM-DD.", validateTanggalLahir("10-12-2026", today))
+        assertEquals(
+            "Tanggal lahir tidak boleh melebihi hari ini.",
+            validateTanggalLahir(today.plusDays(1).toString(), today)
+        )
+        assertNull(validateTanggalLahir(today.toString(), today))
+        assertNull(validateTanggalLahir(today.minusYears(1).toString(), today))
     }
 }

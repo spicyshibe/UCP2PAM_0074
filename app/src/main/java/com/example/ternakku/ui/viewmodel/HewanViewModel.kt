@@ -35,6 +35,30 @@ fun filterHewanList(
     }
 }
 
+fun validateTanggalLahir(
+    tanggalLahir: String,
+    today: LocalDate = LocalDate.now()
+): String? {
+    val cleanDate = tanggalLahir.trim()
+    if (cleanDate.isEmpty()) {
+        return "Tanggal lahir wajib diisi."
+    }
+
+    val parsedDate = runCatching {
+        LocalDate.parse(
+            cleanDate,
+            DateTimeFormatter.ofPattern("uuuu-MM-dd")
+                .withResolverStyle(ResolverStyle.STRICT)
+        )
+    }.getOrNull() ?: return "Format tanggal lahir harus YYYY-MM-DD."
+
+    if (parsedDate.isAfter(today)) {
+        return "Tanggal lahir tidak boleh melebihi hari ini."
+    }
+
+    return null
+}
+
 class HewanViewModel(
     private val hewanRepository: HewanRepository
 ) : ViewModel() {
@@ -265,22 +289,9 @@ class HewanViewModel(
             )
         }
 
-        val normalizedDate = if (cleanDate.isEmpty()) {
-            null
-        } else {
-            val isValidDate = runCatching {
-                LocalDate.parse(
-                    cleanDate,
-                    DateTimeFormatter.ofPattern("uuuu-MM-dd")
-                        .withResolverStyle(ResolverStyle.STRICT)
-                )
-            }.isSuccess
-            if (!isValidDate) {
-                return Result.failure(
-                    IllegalArgumentException("Format tanggal lahir harus YYYY-MM-DD.")
-                )
-            }
-            cleanDate
+        val dateError = validateTanggalLahir(cleanDate)
+        if (dateError != null) {
+            return Result.failure(IllegalArgumentException(dateError))
         }
 
         val normalizedStatus = if (status.equals("terjual", ignoreCase = true)) {
@@ -293,7 +304,7 @@ class HewanViewModel(
             HewanRequest(
                 nama = cleanNama,
                 jenis = cleanJenis,
-                tanggalLahir = normalizedDate,
+                tanggalLahir = cleanDate,
                 harga = parsedHarga,
                 status = normalizedStatus
             )
